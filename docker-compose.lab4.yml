@@ -1,0 +1,123 @@
+# ЛР № 4. CDC: PostgreSQL (wal2json, логическая репликация) -> Debezium -> Kafka -> Elasticsearch Sink, Redis Sink.
+# Elasticsearch и Redis — из стенда ПР № 1 (docker-compose.yml). Kafka UI заменяет Control Center.
+
+services:
+  pg-cdc:                       # отдельная СУБД PostgreSQL с включённым CDC
+    build: ./lab4/postgres
+    container_name: pg-cdc
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+    ports: ["5433:5432"]
+    volumes: ["./lab4/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin"]
+      interval: 5s
+      retries: 10
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx256m
+
+  broker:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: broker
+    restart: on-failure       # при старте может не дождаться зависимостей — тогда перезапуск
+    depends_on: [zookeeper]
+    ports: ["9092:9092"]
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1          # один брокер — одна копия служебных топиков
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.6.1
+    container_name: schema-registry
+    restart: on-failure
+    depends_on: [broker]
+    ports: ["8081:8081"]
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: broker:29092
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_HEAP_OPTS: -Xms128m -Xmx256m
+
+  kafka-connect:
+    build: ./lab4/kafka-connect
+    container_name: kafka-connect
+    restart: on-failure
+    depends_on: [broker, schema-registry]
+    ports: ["8083:8083"]
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: broker:29092
+      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+      CONNECT_GROUP_ID: connect-cluster
+      CONNECT_CONFIG_STORAGE_TOPIC: _connect-configs
+      CONNECT_OFFSET_STORAGE_TOPIC: _connect-offsets
+      CONNECT_STATUS_STORAGE_TOPIC: _connect-status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      # сообщения в формате Avro, схемы хранятся в Schema Registry
+      CONNECT_KEY_CONVERTER: io.confluent.connect.avro.AvroConverter
+      CONNECT_KEY_CONVERTER_SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      CONNECT_VALUE_CONVERTER: io.confluent.connect.avro.AvroConverter
+      CONNECT_VALUE_CONVERTER_SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      CONNECT_PLUGIN_PATH: /usr/share/java,/usr/share/confluent-hub-components
+      # Elasticsearch Sink подписан на топики по шаблону: новые топики замечаются через 10 с, а не через 5 мин
+      CONNECT_CONSUMER_METADATA_MAX_AGE_MS: 10000
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx768m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/connectors"]
+      interval: 10s
+      retries: 30
+
+  kafka-ui:                     # веб-интерфейс вместо Control Center: http://localhost:8080
+    image: provectuslabs/kafka-ui:v0.7.2
+    container_name: kafka-ui
+    depends_on: [broker, schema-registry, kafka-connect]
+    ports: ["8080:8080"]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: lab4
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: broker:29092
+      KAFKA_CLUSTERS_0_SCHEMAREGISTRY: http://schema-registry:8081
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: connect
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://kafka-connect:8083
+
+  lab4-setup:                   # схема и данные предыдущего семестра, публикация, регистрация коннекторов
+    build: ./services
+    image: storage-lab-services
+    container_name: lab4-setup
+    command: ["python", "lab4_setup.py"]
+    environment: &lab4-env
+      PG_CDC_ADMIN_DSN: postgresql://admin:admin123@pg-cdc:5432/postgres
+      PG_CDC_DSN: postgresql://admin:admin123@pg-cdc:5432/university
+      KAFKA_CONNECT_URL: http://kafka-connect:8083
+      ES_URL: http://elasticsearch:9200
+      REDIS_URL: redis://redis:6379/0
+      CONNECTORS_DIR: /connectors
+    volumes: ["./schema.sql:/schema.sql:ro", "./lab4/connectors:/connectors:ro"]
+    depends_on:
+      pg-cdc: { condition: service_healthy }
+      kafka-connect: { condition: service_healthy }
+      elasticsearch: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  lab4:
+    build: ./services
+    image: storage-lab-services
+    container_name: lab4
+    command: ["uvicorn", "lab4:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: *lab4-env
+    expose: ["8000"]
+    depends_on: { lab4-setup: { condition: service_completed_successfully } }

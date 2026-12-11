@@ -1,0 +1,19 @@
+digraph DFD_lab4 {
+graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.45, ranksep=1.0, pad=0.4, dpi=200];
+  node [fontname="DejaVu Sans", fontsize=10]; edge [fontname="DejaVu Sans", fontsize=9];
+  analyst [label="Аналитик", shape=box, style=filled, fillcolor="#E8E8E8", penwidth=1.5];
+  node [shape=circle, style=filled, fillcolor="#DDEBF7", width=1.45, fixedsize=true];
+  p1 [label="1\nВыдать\nтокен"]; p2 [label="2\nПроверить\nтокен и\nпараметры"];
+  analyst -> p1 [label="логин, пароль"]; d1 -> p1 [label="соль, хеш, права"]; p1 -> analyst [label="JWT"];
+  p2 -> analyst [label="ошибка 401/403/422", style=dashed];
+  p3 [label="3\nИзменить\nданные\n(C/U/D)"]; p4 [label="4\nЗахватить\nизменения\n(Debezium)"]; p5 [label="5\nДоставить в\nElasticsearch"]; p6 [label="6\nДоставить\nв Redis"]; p7 [label="7\nПроверить\nдоставку"];
+  d1 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D1 | Учётные записи (users.json)</td></tr></table>>];
+  d7 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D7 | БД university (PostgreSQL CDC)</td></tr></table>>];
+  d8 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D8 | Топики cdc.public.* (Kafka)</td></tr></table>>];
+  d9 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D9 | Индексы cdc.public.* (Elasticsearch)</td></tr></table>>];
+  d10 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D10 | Ключи cdc-student-* (Redis)</td></tr></table>>];
+  analyst -> p2 [label="JWT"]; p2 -> p3 [label="запуск проверки"]; p3 -> d7 [label="INSERT, UPDATE,\nDELETE"];
+  d7 -> p4 [label="журнал WAL\n(публикация pub)"]; p4 -> d8 [label="события изменений\n(Avro)"];
+  d8 -> p5 [label="все топики"]; p5 -> d9 [label="документы"]; d8 -> p6 [label="топик students"]; p6 -> d10 [label="значения"];
+  d9 -> p7 [label="документ"]; d10 -> p7 [label="значение"]; p3 -> p7 [label="ожидаемое\nсостояние"]; p7 -> analyst [label="трасса проверки"];
+}

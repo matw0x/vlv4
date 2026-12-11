@@ -1,0 +1,26 @@
+{
+  "name": "elasticsearch-sink",
+  "config": {
+    "connector.class": "io.confluent.connect.elasticsearch.ElasticsearchSinkConnector",
+    "connection.url": "http://elasticsearch:9200",
+    "topics.regex": "cdc\\.public\\..*",
+    "key.ignore": "false",
+    "topic.key.ignore": "cdc.public.attendance,cdc.public.department_specialties",
+    "schema.ignore": "true",
+    "behavior.on.null.values": "delete",
+    "transforms": "unwrap,idKey,recordBookKey",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.delete.tombstone.handling.mode": "tombstone",
+    "transforms.idKey.type": "org.apache.kafka.connect.transforms.ExtractField$Key",
+    "transforms.idKey.field": "id",
+    "transforms.idKey.predicate": "keyIsId",
+    "transforms.recordBookKey.type": "org.apache.kafka.connect.transforms.ExtractField$Key",
+    "transforms.recordBookKey.field": "record_book",
+    "transforms.recordBookKey.predicate": "isStudents",
+    "predicates": "keyIsId,isStudents",
+    "predicates.keyIsId.type": "org.apache.kafka.connect.transforms.predicates.TopicNameMatches",
+    "predicates.keyIsId.pattern": "cdc\\.public\\.(universities|institutes|departments|specialties|study_groups|courses|lessons|schedule)",
+    "predicates.isStudents.type": "org.apache.kafka.connect.transforms.predicates.TopicNameMatches",
+    "predicates.isStudents.pattern": "cdc\\.public\\.students"
+  }
+}

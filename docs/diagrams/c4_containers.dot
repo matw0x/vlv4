@@ -1,0 +1,30 @@
+// C4, уровень 2 — контейнеры ЛР № 1–3
+digraph C4Containers {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.35, ranksep=1.0, pad=0.4, dpi=200, newrank=true];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#1168BD", color="#0B4884", fontcolor=white, margin="0.2,0.1"];
+  edge  [fontname="DejaVu Sans", fontsize=8.5, color="#555555"];
+  analyst [label=<<b>Аналитик</b><br/><font point-size="8">[Person]</font>>, fillcolor="#08427B"];
+  subgraph cluster_system {
+    label=<<b>Система аналитических отчётов учебного процесса</b> <font point-size="9">[Docker Compose]</font>>;
+    style="dashed,rounded"; color="#444444"; fontname="DejaVu Sans"; fontsize=11; margin=18;
+    gateway [label=<<b>API Gateway</b><br/><font point-size="8">[Container: Python, FastAPI]</font><br/><br/>Выдаёт и проверяет JWT (HS256, scope);<br/>HTTPS :8443 — единственная точка входа>];
+    lab1 [label=<<b>Сервис ЛР № 1</b><br/><font point-size="8">[FastAPI, :8000]</font><br/><br/>Минимальная посещаемость<br/>лекций с термином>];
+    lab2 [label=<<b>Сервис ЛР № 2</b><br/><font point-size="8">[FastAPI, :8000]</font><br/><br/>Объём аудиторий для лекций<br/>с требованиями к ТСО>];
+    lab3 [label=<<b>Сервис ЛР № 3</b><br/><font point-size="8">[FastAPI, :8000]</font><br/><br/>Часы лекций спецдисциплин<br/>по студентам группы>];
+    loader [label=<<b>Загрузчик</b><br/><font point-size="8">[Python, однократно]</font><br/><br/>PostgreSQL по schema.sql (ПР № 3),<br/>представления в остальных хранилищах>];
+    node [shape=cylinder, fillcolor="#438DD5", style="filled"];
+    es    [label=<<b>Elasticsearch</b><br/><font point-size="8">индекс lessons</font>>];
+    neo   [label=<<b>Neo4j</b><br/><font point-size="8">граф: группы, студенты,<br/>курсы, расписание</font>>];
+    pg    [label=<<b>PostgreSQL</b><br/><font point-size="8">источник истины; 1080 студентов;<br/>attendance по семестрам</font>>];
+    mongo [label=<<b>MongoDB</b><br/><font point-size="8">документы groups, courses</font>>];
+    redis [label=<<b>Redis</b><br/><font point-size="8">карточки student:{зачётка}</font>>];
+    {rank=same; lab1; lab2; lab3; loader}
+    {rank=same; es; neo; pg; mongo; redis}
+  }
+  analyst -> gateway [label="  HTTPS, JSON"];
+  gateway -> lab1 [label="GET /report"]; gateway -> lab2 [label="GET /report"]; gateway -> lab3 [label="GET /report"];
+  lab1 -> es [label="1"]; lab1 -> neo [label="2"]; lab1 -> pg [label="3"]; lab1 -> redis [label="4"];
+  lab2 -> neo [label="1", color="#B05000", fontcolor="#B05000"]; lab2 -> pg [label="2", color="#B05000", fontcolor="#B05000"]; lab2 -> mongo [label="3", color="#B05000", fontcolor="#B05000"];
+  lab3 -> neo [label="1", color="#2E7D32", fontcolor="#2E7D32"]; lab3 -> pg [label="2", color="#2E7D32", fontcolor="#2E7D32"]; lab3 -> redis [label="3", color="#2E7D32", fontcolor="#2E7D32"]; lab3 -> mongo [label="4", color="#2E7D32", fontcolor="#2E7D32"];
+  loader -> pg [style=dashed]; loader -> es [style=dashed]; loader -> neo [style=dashed]; loader -> mongo [style=dashed]; loader -> redis [style=dashed];
+}

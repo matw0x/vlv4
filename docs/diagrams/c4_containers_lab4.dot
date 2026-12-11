@@ -1,0 +1,33 @@
+// C4, уровень 2 — контейнеры ЛР № 4 (CDC)
+digraph C4Lab4 {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.5, ranksep=0.8, pad=0.4, dpi=200];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#1168BD", color="#0B4884", fontcolor=white, margin="0.2,0.1"];
+  edge  [fontname="DejaVu Sans", fontsize=8.5, color="#555555"];
+  analyst [label=<<b>Аналитик</b><br/><font point-size="8">[Person]</font>>, fillcolor="#08427B"];
+  subgraph cluster_system {
+    label=<<b>Система аналитических отчётов: CDC-конвейер</b> <font point-size="9">[Docker Compose]</font>>;
+    style="dashed,rounded"; color="#444444"; fontname="DejaVu Sans"; fontsize=11; margin=18;
+    gateway [label=<<b>API Gateway</b><br/><font point-size="8">[FastAPI, HTTPS :8443]</font>>];
+    lab4 [label=<<b>Сервис ЛР № 4</b><br/><font point-size="8">[FastAPI, :8000]</font><br/><br/>Состояние коннекторов;<br/>проверка Create/Update/Delete>];
+    setup [label=<<b>Подготовка ЛР № 4</b><br/><font point-size="8">[Python, однократно]</font><br/><br/>Схема и данные семестра,<br/>wal2json, публикация pub,<br/>регистрация коннекторов>];
+    pgcdc [label=<<b>PostgreSQL (CDC)</b><br/><font point-size="8">[postgres:17 + wal2json]</font><br/><br/>wal_level=logical;<br/>публикация pub>, shape=cylinder, style=filled, fillcolor="#438DD5"];
+    connect [label=<<b>Kafka Connect</b><br/><font point-size="8">[cp-kafka-connect 7.6]</font><br/><br/>Debezium PostgreSQL Source;<br/>Elasticsearch Sink; Redis Sink>];
+    broker [label=<<b>Kafka Broker</b><br/><font point-size="8">[cp-kafka + Zookeeper]</font><br/><br/>топики cdc.public.*>];
+    sr [label=<<b>Schema Registry</b><br/><font point-size="8">схемы Avro</font>>];
+    ui [label=<<b>Kafka UI</b><br/><font point-size="8">http://localhost:8080</font>>];
+    es    [label=<<b>Elasticsearch</b><br/><font point-size="8">индексы cdc.public.*</font>>, shape=cylinder, style=filled, fillcolor="#438DD5"];
+    redis [label=<<b>Redis</b><br/><font point-size="8">ключи cdc-student-*</font>>, shape=cylinder, style=filled, fillcolor="#438DD5"];
+  }
+  analyst -> gateway [label="HTTPS"];
+  gateway -> lab4 [label="GET /status,\nPOST /check"];
+  lab4 -> pgcdc [label="INSERT/UPDATE/\nDELETE"];
+  lab4 -> es [label="проверка", style=dashed]; lab4 -> redis [label="проверка", style=dashed]; lab4 -> connect [label="статус", style=dashed];
+  setup -> pgcdc [style=dashed]; setup -> connect [label="REST", style=dashed];
+  pgcdc -> connect [label="логическая\nрепликация\n(pgoutput)"];
+  connect -> broker [label="события\nизменений"];
+  connect -> sr [label="схемы"];
+  broker -> connect [label="чтение\nтопиков"];
+  connect -> es [label="Elasticsearch\nSink"];
+  connect -> redis [label="Redis Sink"];
+  ui -> broker [style=dotted]; ui -> connect [style=dotted];
+}

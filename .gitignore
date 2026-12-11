@@ -1,0 +1,32 @@
+# Данные и журналы Docker Compose
+/data/
+/logs/
+
+# Результаты тестовых прогонов
+/tests/logs/*
+!/tests/logs/.gitkeep
+
+# Локальные настройки и ключи
+.env
+.env.*
+!.env.example
+/.aws/
+*.pem
+*.key
+
+# Кэш и виртуальные окружения Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+/venv/
+
+# Файлы редакторов и временные копии документов
+/.idea/
+/.vscode/
+*.swp
+~$*
+.DS_Store
+Thumbs.db

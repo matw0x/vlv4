@@ -1,0 +1,60 @@
+# ЛР № 1–3 и API Gateway — поверх стенда ПР № 1 (docker-compose.yml и schema.sql не изменяются).
+# Список compose-файлов задан в .env (COMPOSE_FILE), поэтому достаточно: docker compose up -d --build
+
+x-service: &service           # все Python-сервисы собираются из одного образа и отличаются командой запуска
+  build: ./services
+  image: storage-lab-services
+  environment:
+    PG_ADMIN_DSN: postgresql://admin:admin123@postgres:5432/labdb
+    PG_DSN: postgresql://admin:admin123@postgres:5432/university
+    ES_URL: http://elasticsearch:9200
+    NEO4J_URL: bolt://neo4j:7687
+    MONGO_URL: mongodb://admin:admin123@mongo:27017
+    REDIS_URL: redis://redis:6379/0
+    PG_CDC_ADMIN_DSN: postgresql://admin:admin123@pg-cdc:5432/postgres
+    PG_CDC_DSN: postgresql://admin:admin123@pg-cdc:5432/university
+    KAFKA_CONNECT_URL: http://kafka-connect:8083
+    JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в файле .env}
+
+services:
+  # Наполнение хранилищ: PostgreSQL по схеме ПР № 3 и представления в Elasticsearch, Neo4j, MongoDB, Redis
+  loader:
+    <<: *service
+    container_name: loader
+    command: ["python", "loader.py"]
+    volumes: ["./schema.sql:/schema.sql:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      elasticsearch: { condition: service_healthy }
+      neo4j: { condition: service_healthy }
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  lab1:
+    <<: *service
+    container_name: lab1
+    command: ["uvicorn", "lab1:app", "--host", "0.0.0.0", "--port", "8000"]
+    expose: ["8000"]          # только внутренняя сеть Docker: снаружи — только через шлюз
+    depends_on: { loader: { condition: service_completed_successfully } }
+
+  lab2:
+    <<: *service
+    container_name: lab2
+    command: ["uvicorn", "lab2:app", "--host", "0.0.0.0", "--port", "8000"]
+    expose: ["8000"]
+    depends_on: { loader: { condition: service_completed_successfully } }
+
+  lab3:
+    <<: *service
+    container_name: lab3
+    command: ["uvicorn", "lab3:app", "--host", "0.0.0.0", "--port", "8000"]
+    expose: ["8000"]
+    depends_on: { loader: { condition: service_completed_successfully } }
+
+  gateway:
+    <<: *service
+    container_name: gateway
+    command: ["uvicorn", "gateway:app", "--host", "0.0.0.0", "--port", "8443",
+              "--ssl-keyfile", "key.pem", "--ssl-certfile", "cert.pem"]
+    ports: ["8443:8443"]      # единственная внешняя точка входа, HTTPS
+    depends_on: [lab1, lab2, lab3]

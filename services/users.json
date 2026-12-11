@@ -1,0 +1,17 @@
+{
+  "student": {
+    "salt": "663a64485f17899ff1bec0fbe922f963",
+    "hash": "21af7b142f50aa79b7d60ce3db69c7f15778aaa371de59bc61ec8d415ad174ba",
+    "scopes": [
+      "lab1",
+      "lab2",
+      "lab3",
+      "lab4"
+    ]
+  },
+  "viewer": {
+    "salt": "7354f0247c1f23455604359cd8d03193",
+    "hash": "655540d98a0a19d54f7c5c5211bfd30f7701ab09b48241c0334935a3b3933b6c",
+    "scopes": []
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "postgres-source",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "pg-cdc",
+    "database.port": "5432",
+    "database.user": "admin",
+    "database.password": "admin123",
+    "database.dbname": "university",
+    "topic.prefix": "cdc",
+    "plugin.name": "pgoutput",
+    "publication.name": "pub",
+    "publication.autocreate.mode": "disabled",
+    "slot.name": "debezium",
+    "snapshot.mode": "initial",
+    "schema.include.list": "public",
+    "table.exclude.list": "public\\.attendance_.*",
+    "time.precision.mode": "connect"
+  }
+}

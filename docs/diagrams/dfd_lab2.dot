@@ -1,0 +1,52 @@
+// DFD (Йордан–Коуд), уровень 1, ЛР № 2: процессы — окружности, хранилища — две параллельные линии,
+// потоки — стрелки с названием передаваемых данных
+digraph DFD_lab2 {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.55, ranksep=1.1, pad=0.4, dpi=200];
+  node  [fontname="DejaVu Sans", fontsize=10]; edge [fontname="DejaVu Sans", fontsize=9];
+
+  analyst [label="Аналитик", shape=box, style=filled, fillcolor="#E8E8E8", penwidth=1.5];
+
+  node [shape=circle, style=filled, fillcolor="#DDEBF7", width=1.6, fixedsize=true];
+  p1 [label="1\nВыдать\nтокен"];
+  p2 [label="2\nПроверить\nтокен и\nпараметры"];
+  p3 [label="3\nОтобрать лекции\nс ТСО и\nподсчитать\nслушателей"];
+  p4 [label="4\nПолучить\nописание\nлекций"];
+  p5 [label="5\nПолучить\nсведения\nо курсах"];
+  p6 [label="6\nРассчитать\nобъём\nаудитории"];
+
+  node [shape=none, style="", width=0, fixedsize=false, margin=0];
+  d1 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D1 | Учётные записи (users.json)</td></tr></table>>];
+  d3 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D3 | Граф: курсы, лекции, расписание, группы (Neo4j)</td></tr></table>>];
+  d4 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D4 | lessons (PostgreSQL)</td></tr></table>>];
+  d6 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D6 | Документы courses (MongoDB)</td></tr></table>>];
+
+  // аутентификация
+  analyst -> p1 [label="логин, пароль"];
+  d1 -> p1      [label="соль, хеш, права"];
+  p1 -> analyst [label="JWT"];
+
+  // проверка запроса
+  analyst -> p2 [label="JWT, год обучения,\nсеместр, оборудование"];
+  p2 -> analyst [label="ошибка 401 / 403 / 422", style=dashed];
+
+  // шаг 1 — Neo4j
+  p2 -> p3 [label="семестр курса,\nгод обучения,\nоборудование"];
+  d3 -> p3 [label="лекции курсов семестра\nс требованиями к ТСО;\nрасписание (SCHEDULED);\nсоставы групп (MEMBER_OF)"];
+
+  // шаг 2 — PostgreSQL
+  p3 -> p4 [label="id лекций с ТСО"];
+  d4 -> p4 [label="номер, тема,\nсодержание лекций"];
+
+  // шаг 3 — MongoDB
+  p3 -> p5 [label="коды курсов"];
+  d6 -> p5 [label="курс: описание, кафедра,\nинститут, университет"];
+
+  // сборка отчёта
+  p3 -> p6 [label="требования к ТСО;\nгруппы и число слушателей\nпо семестрам"];
+  p4 -> p6 [label="описание лекций"];
+  p5 -> p6 [label="сведения о курсах"];
+  p6 -> analyst [label="отчёт: курс, лекции,\nслушатели, объём аудитории (JSON)"];
+
+  {rank=same; d3; p2}
+  {rank=same; d4; d6; p3}
+}

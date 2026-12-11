@@ -1,0 +1,11 @@
+// C4, уровень 1 — контекст системы (общий для ЛР № 1–4)
+digraph C4Context {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=1.0, ranksep=1.0, pad=0.4, dpi=200];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", color="#073B6F", fontcolor=white, margin="0.3,0.15"];
+  edge  [fontname="DejaVu Sans", fontsize=10, color="#555555"];
+  analyst [label=<<b>Аналитик</b><br/><font point-size="9">[Person]</font><br/><br/>Сотрудник деканата или преподаватель,<br/>запрашивает аналитические отчёты>, fillcolor="#08427B"];
+  system  [label=<<b>Система аналитических отчётов<br/>учебного процесса</b><br/><font point-size="9">[Software System]</font><br/><br/>Хранит данные о группах, курсах, расписании и посещениях<br/>в пяти хранилищах; отчёты ЛР № 1–3 и CDC-конвейер ЛР № 4<br/>доступны через HTTPS API с JWT>, fillcolor="#1168BD"];
+  source  [label=<<b>Учётные системы вуза</b><br/><font point-size="9">[External System]</font><br/><br/>Контингент, учебные планы, расписание,<br/>отметки посещения>, fillcolor="#999999"];
+  analyst -> system [label="  Получает JWT, запрашивает отчёты\n  [HTTPS, JSON]"];
+  source  -> system [label="  Данные учебного процесса\n  [пакетная загрузка; изменения — CDC]"];
+}
