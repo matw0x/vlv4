@@ -1,0 +1,11 @@
+{
+  "name": "mongo-structure-sink",
+  "config": {
+    "connector.class": "com.mongodb.kafka.connect.MongoSinkConnector",
+    "connection.uri": "mongodb://admin:admin123@mongo:27017/?authSource=admin",
+    "database": "university_cdc",
+    "collection": "structure",
+    "topics": "cdc.public.universities,cdc.public.institutes,cdc.public.departments",
+    "change.data.capture.handler": "lab.OrgHandler"
+  }
+}

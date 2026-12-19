@@ -1,0 +1,39 @@
+# Веб-интерфейсы для показа ЛР № 4–5. Подключается четвёртым файлом Compose (см. lab45.sh).
+# Adminer — PostgreSQL (pg-cdc), Mongo Express — MongoDB, Redis Commander — Redis, Elasticvue — Elasticsearch.
+services:
+  elasticsearch:                # Elasticvue работает из браузера, поэтому ES должен разрешить CORS
+    environment:
+      http.cors.enabled: "true"
+      http.cors.allow-origin: "http://localhost:8086"
+      http.cors.allow-headers: "X-Requested-With,Content-Type,Content-Length,Authorization"
+
+  adminer:                      # http://localhost:8082/?pgsql=pg-cdc&username=admin&db=university  (пароль admin123)
+    image: adminer:latest
+    ports: ["127.0.0.1:8082:8080"]
+    environment:
+      ADMINER_DEFAULT_SERVER: pg-cdc
+    depends_on:
+      pg-cdc: { condition: service_healthy }
+
+  mongo-express:                # http://localhost:8084
+    image: mongo-express:latest
+    ports: ["127.0.0.1:8084:8081"]
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://admin:admin123@mongo:27017/?authSource=admin
+      ME_CONFIG_BASICAUTH: "false"
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  redis-commander:              # http://localhost:8085
+    image: rediscommander/redis-commander:latest
+    ports: ["127.0.0.1:8085:8081"]
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    depends_on:
+      redis: { condition: service_healthy }
+
+  elasticvue:                   # http://localhost:8086  (кластер: http://localhost:9200)
+    image: cars10/elasticvue:latest
+    ports: ["127.0.0.1:8086:8080"]
+    depends_on:
+      elasticsearch: { condition: service_healthy }

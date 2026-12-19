@@ -15,7 +15,7 @@ RUN mkdir neo4j mongo \
  && echo '0924eb7719443fcc3cea132330478535431432959e6602946cdb788fa24b00f6  mongo/mongo.jar' | sha256sum -c -
 COPY *.java /tmp/src/
 RUN javac -encoding UTF-8 -cp 'mongo/*:kafka-connect-redis-10.0.5/*:/usr/share/java/kafka/*' -d /tmp/classes /tmp/src/*.java \
- && jar cf mongo/group-handler.jar -C /tmp/classes lab/GroupHandler.class \
+ && jar cf mongo/group-handler.jar -C /tmp/classes lab/GroupHandler.class -C /tmp/classes lab/OrgHandler.class \
  && mkdir composite-key && jar cf composite-key/key.jar -C /tmp/classes lab/CompositeKey.class \
  && cd /tmp/classes && jar cf /usr/share/confluent-hub-components/kafka-connect-redis-10.0.5/deletes.jar lab/StudentRedisSink*.class
 WORKDIR /home/appuser
