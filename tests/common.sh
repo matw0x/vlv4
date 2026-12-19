@@ -1,5 +1,5 @@
 # Общие функции тестовых сценариев (подключается командой source из tests/labN.sh)
-cd "$(dirname "$0")/.." || exit 1
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY   # localhost — без прокси/VPN
 export NO_PROXY="*"
 GW=https://localhost:8443

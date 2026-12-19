@@ -1,4 +1,5 @@
-"""Подготовка общего стенда CDC для ЛР № 4–5. Повторный запуск сохраняет БД и смещения Kafka."""
+"""Подготовка стенда CDC. Повторный запуск сохраняет БД и смещения Kafka."""
+import argparse
 import json
 from pathlib import Path
 
@@ -55,11 +56,13 @@ def prepare_graph():
         graph.execute_query("CALL db.awaitIndexes()")
 
 
-def register_connectors():
+def register_connectors(*, lab4_only=False):
     with httpx.Client(base_url=KAFKA_CONNECT_URL, timeout=60) as client:
         for path in sorted(Path(CONNECTORS_DIR).glob("*.json")):
             connector = json.loads(path.read_text(encoding="utf-8"))
             name = connector["name"]
+            if lab4_only and name not in {"postgres-source", "elasticsearch-sink", "redis-sink"}:
+                continue
             url = f"/connectors/{name}"
             current = client.get(url + "/config")
             if current.status_code == 404 or current.raise_for_status().json() != dict(connector["config"], name=name):
@@ -87,8 +90,12 @@ def register_connectors():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--lab4-only", action="store_true", help="Отдельный стенд без приёмников ЛР № 5")
+    args = parser.parse_args()
     prepare_database()
     check_wal2json()
-    prepare_graph()
-    register_connectors()
-    log("Подготовка ЛР № 4–5 завершена")
+    if not args.lab4_only:
+        prepare_graph()
+    register_connectors(lab4_only=args.lab4_only)
+    log("Подготовка ЛР № 4 завершена" if args.lab4_only else "Подготовка ЛР № 4–5 завершена")

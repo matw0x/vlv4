@@ -1,0 +1,68 @@
+# Дополнение к трём файлам Compose для показа только ЛР № 4.
+# Пути отсчитываются от docker-compose.yml в корне проекта.
+services:
+  pg-cdc:
+    container_name: !reset null
+    ports: !reset []
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+
+  zookeeper:
+    container_name: !reset null
+    volumes:
+      - zk-data:/var/lib/zookeeper/data
+      - zk-log:/var/lib/zookeeper/log
+  broker:
+    container_name: !reset null
+    ports: !reset []
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+  schema-registry:
+    container_name: !reset null
+    ports: !override ["127.0.0.1:8081:8081"]
+  kafka-connect:
+    container_name: !reset null
+    ports: !reset []
+  kafka-ui:
+    container_name: !reset null
+    ports: !override ["127.0.0.1:8080:8080"]
+
+  elasticsearch:
+    container_name: !reset null
+    ports: !reset []
+    volumes: !override
+      - es-data:/usr/share/elasticsearch/data
+  redis:
+    container_name: !reset null
+    ports: !reset []
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--logfile", ""]
+    volumes: !override
+      - ./config/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data
+
+  lab4-setup:
+    container_name: !reset null
+    image: storage-lab4-services
+    command: ["python", "lab4_setup.py", "--lab4-only"]
+    depends_on: !override
+      pg-cdc: { condition: service_healthy }
+      kafka-connect: { condition: service_healthy }
+      elasticsearch: { condition: service_healthy }
+      redis: { condition: service_healthy }
+  lab4:
+    container_name: !reset null
+    image: storage-lab4-services
+  gateway:
+    container_name: !reset null
+    image: storage-lab4-services
+    ports: !override ["127.0.0.1:8443:8443"]
+    depends_on: !override
+      lab4: { condition: service_started }
+
+volumes:
+  pg-data:
+  zk-data:
+  zk-log:
+  kafka-data:
+  es-data:
+  redis-data:
