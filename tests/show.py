@@ -90,7 +90,7 @@ elif mode == "lab3":
     print(f"Период: {data['period']['description']} ({', '.join(data['period']['terms'])}); 1 лекция = {data['hours_per_lecture']} ч")
     for c in data["courses"]:
         print(f"  Курс {c['course_code']} «{c['course_name']}» (семестр {c['semester']}, {c['study_year']}-й год): "
-              f"запланировано {c['planned_hours']} ч")
+              f"по программе {c['planned_hours']} ч, по расписанию {c['scheduled_hours']} ч")
     for s in data["students"]:
         st = s["student"]
         hours = "; ".join(f"{c['course_code']} {c['attended_hours']}/{c['planned_hours']}" for c in s["courses"])
