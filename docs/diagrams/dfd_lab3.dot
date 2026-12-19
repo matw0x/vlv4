@@ -1,22 +1,42 @@
-digraph DFD_lab3 {
-graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.45, ranksep=1.0, pad=0.4, dpi=200];
-  node [fontname="DejaVu Sans", fontsize=10]; edge [fontname="DejaVu Sans", fontsize=9];
-  analyst [label="Аналитик", shape=box, style=filled, fillcolor="#E8E8E8", penwidth=1.5];
-  node [shape=circle, style=filled, fillcolor="#DDEBF7", width=1.45, fixedsize=true];
-  p1 [label="1\nВыдать\nтокен"]; p2 [label="2\nПроверить\nтокен и\nпараметры"];
-  analyst -> p1 [label="логин, пароль"]; d1 -> p1 [label="соль, хеш, права"]; p1 -> analyst [label="JWT"];
-  p2 -> analyst [label="ошибка 401/403/404/422", style=dashed];
-  p3 [label="3\nОпределить\nлекции спец-\nдисциплин"]; p4 [label="4\nПолучить курсы\nи посещения"]; p5 [label="5\nПолучить\nсведения\nо студентах"]; p6 [label="6\nПолучить\nсведения\nо группе"]; p7 [label="7\nРассчитать\nчасы"];
-  d1 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D1 | Учётные записи (users.json)</td></tr></table>>];
-  d3 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D3 | Граф: кафедры, курсы, расписание (Neo4j)</td></tr></table>>];
-  d4 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D4 | courses, attendance (PostgreSQL)</td></tr></table>>];
-  d5 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D5 | Карточки студентов (Redis)</td></tr></table>>];
-  d6 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D6 | Документы groups (MongoDB)</td></tr></table>>];
-  analyst -> p2 [label="JWT, группа, семестры"]; p2 -> p3 [label="группа, семестры"];
-  d3 -> p3 [label="кафедра группы = кафедра курса;\nлекции за период; студенты"];
-  p3 -> p4 [label="курсы, занятия"]; d4 -> p4 [label="курсы,\nотметки"];
-  p3 -> p5 [label="зачётки"]; d5 -> p5 [label="карточки"];
-  p2 -> p6 [label="шифр группы"]; d6 -> p6 [label="документ группы"];
-  p3 -> p7 [label="запланировано"]; p4 -> p7 [label="курсы, посещено"]; p5 -> p7 [label="студенты"]; p6 -> p7 [label="группа"];
-  p7 -> analyst [label="отчёт (JSON)"];
+// Йордан–Коуд. E1 повторён для читаемости, это один и тот же аналитик.
+digraph DFD3 {
+  graph [rankdir=TB, nodesep=0.28, ranksep=0.29, pad=0.15, dpi=220]
+  node [fontname="DejaVu Sans", fontsize=11, color="#28516D", fontcolor="#163048", penwidth=1.25]
+  edge [fontname="DejaVu Sans", fontsize=10, color="#46627B", fontcolor="#284259", arrowsize=0.65]
+  node [shape=box, style=filled, fillcolor="#F1F4F7"]
+  a [label="E1  Аналитик"]
+  out [label="E1  Аналитик"]
+  node [shape=circle, style=filled, fillcolor="#E3F2FB", width=1.14, margin=0.02]
+  p1 [label="1\nВыдать\nтокен"]
+  p2 [label="2\nПроверить\nдоступ"]
+  p3 [label="3\nОтобрать\nлекции\nкафедры"]
+  p4 [label="4\nПодсчитать\nплан и\nпосещения"]
+  p5 [label="5\nПолучить\nкарточки\nстудентов"]
+  p6 [label="6\nПолучить\nсведения\nо группе"]
+  p7 [label="7\nРассчитать\nчасы"]
+  node [shape=plain, style="", margin=0, width=0]
+  d1 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D1 | Учётные записи • users.json</td></tr></table>>]
+  d3 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D3 | Граф расписания • Neo4j</td></tr></table>>]
+  d4 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D4 | Курсы, лекции и отметки • PostgreSQL</td></tr></table>>]
+  d5 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D5 | Студенты • Redis</td></tr></table>>]
+  d6 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D6 | Группы • MongoDB</td></tr></table>>]
+  a -> p1 [label="логин и пароль"]
+  d1 -> p1 [label="хеш, соль, права"]
+  p1 -> a [label="JWT или отказ"]
+  a -> p2 [label="JWT, группа и период"]
+  p2 -> a [label="ошибка"]
+  p2 -> p3 [label="группа и период"]
+  d3 -> p3 [label="кафедра, студенты,\nкурсы и занятия"]
+  p3 -> p4 [label="курсы, занятия,\nсеместры"]
+  d4 -> p4 [label="программа и отметки"]
+  p3 -> p5 [label="зачётки"]
+  d5 -> p5 [label="карточки"]
+  p2 -> p6 [label="шифр группы"]
+  d6 -> p6 [label="группа и вуз"]
+  p3 -> p7 [label="расписание"]
+  p4 -> p7 [label="курсы, план,\nпосещения"]
+  p5 -> p7 [label="студенты"]
+  p6 -> p7 [label="группа"]
+  p7 -> out [label="отчёт по студентам и курсам"]
+  {rank=same; p1; p2}
 }

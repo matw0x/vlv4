@@ -1,0 +1,28 @@
+// C4, уровень 2. Показаны контейнеры, участвующие в ЛР № 2.
+digraph C4Lab2 {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=12, nodesep=0.35, ranksep=0.6, pad=0.15, dpi=220, newrank=true]
+  node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#1263A2", color="#104A79", fontcolor=white, margin="0.15,0.10"]
+  edge [fontname="DejaVu Sans", fontsize=10, color="#435770", fontcolor="#263b54", arrowsize=0.65]
+  a [label="Аналитик\n[Человек]", fillcolor="#123355"]
+  subgraph cluster_system {
+    labelloc=b; label="Аналитика учебного процесса   •   ЛР № 2   /   Docker Compose"
+    style="dashed,rounded"; color="#526D83"; margin=16
+    gateway [label="API Gateway\n[FastAPI • 8443]\nВыдаёт JWT и проверяет права"]
+    lab [label="ЛР № 2 [FastAPI • 8000]\nВместимость аудиторий"]
+    loader [label="Загрузчик [Python]\nЗаполняет БД и строит представления"]
+    node [shape=cylinder, style=filled, fillcolor="#E2EFF9", color="#37709A", fontcolor="#133A59"]
+    neo [label="Neo4j 5\nГруппы и расписание"]
+    pg [label="PostgreSQL 17\nПрограмма занятий"]
+    mongo [label="MongoDB 8\nКурсы и кафедры"]
+    {rank=same; neo; pg; mongo}
+  }
+  a -> gateway [label="JWT и отчёт [HTTPS / JSON]"]
+  gateway -> lab [label="GET /report [HTTP]"]
+  lab -> neo [label="1  Расписание [Bolt]"]
+  lab -> pg [label="2  Лекции [SQL]"]
+  lab -> mongo [label="3  Курсы [BSON]"]
+  edge [style=dashed, color="#617C90", fontcolor="#526D83"]
+  neo -> loader [dir=back, label="Строит граф"]
+  pg -> loader [dir=back, label="Загружает и читает"]
+  mongo -> loader [dir=back, label="Формирует документы"]
+}

@@ -1,0 +1,46 @@
+// C4, уровень 2. Показаны контейнеры, участвующие в ЛР № 5.
+digraph C4Lab5 {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=12, nodesep=0.35, ranksep=0.6, pad=0.15, dpi=220, newrank=true]
+  node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#1263A2", color="#104A79", fontcolor=white, margin="0.15,0.10"]
+  edge [fontname="DejaVu Sans", fontsize=10, color="#435770", fontcolor="#263b54", arrowsize=0.65]
+  a [label="Аналитик\n[Человек]", fillcolor="#123355"]
+  subgraph cluster_system {
+    labelloc=b; label="Аналитика учебного процесса   •   ЛР № 5   /   Docker Compose"
+    style="dashed,rounded"; color="#526D83"; margin=16
+    gateway [label="API Gateway\n[FastAPI • 8443]\nВыдаёт JWT и проверяет права"]
+    lab [label="ЛР № 5 [FastAPI • 8000]\nПроверяет доставку и статус"]
+    setup [label="lab4-setup [Python]\nГотовит схему и коннекторы"]
+    connect [label="Kafka Connect [CP 7.6.1]\nDebezium PostgreSQL Source\nNeo4j и два MongoDB Sink"]
+    ui [label="Kafka UI [0.7.2]\nПоказывает топики и задачи"]
+    sr [label="Schema Registry [CP 7.6.1]\nХранит схемы Avro"]
+    zk [label="ZooKeeper [CP 7.6.1]\nКоординирует брокер"]
+    node [shape=cylinder, style=filled, fillcolor="#E2EFF9", color="#37709A", fontcolor="#133A59"]
+    pg [label="pg-cdc [PostgreSQL 17]\nПубликация pub, WAL"]
+    broker [label="Kafka [CP 7.6.1]\nТопики cdc.public.*"]
+    left [label="Neo4j 5\nУзлы Cdc* и связи"]
+    right [label="MongoDB 8\nuniversity_cdc"]
+    {rank=same; left; pg; right}
+    {rank=same; setup; connect}
+    {rank=same; broker; sr}
+  }
+  a -> gateway [label="JWT и проверка [HTTPS]"]
+  gateway -> lab [label="GET /status, POST /check [HTTP]"]
+  lab -> pg [label="Изменяет строки [SQL]"]
+  lab -> left [label="Сверяет [Bolt]"]
+  lab -> right [label="Читает [BSON]"]
+  pg -> connect [dir=back, label="Читает WAL [pgoutput]"]
+  left -> connect [dir=back, label="Граф [Bolt]"]
+  right -> connect [dir=back, label="Документы [BSON]"]
+  connect -> broker [label="Пишет и читает [Kafka]"]
+  connect -> sr [label="Схемы [REST]"]
+  broker -> zk [label="Метаданные [TCP]"]
+  sr -> broker [label="Топик _schemas"]
+  edge [style=dashed, color="#617C90", fontcolor="#526D83"]
+  lab -> connect [weight=2, label="Статус [REST]"]
+  setup -> connect [label="Настройка [REST]"]
+  pg -> setup [dir=back, label="Схема [SQL]"]
+  left -> setup [dir=back, label="Индексы [Bolt]"]
+  broker -> ui [dir=back, label="Топики"]
+  sr -> ui [dir=back, label="Схемы"]
+  connect -> ui [dir=back, label="Задачи [REST]"]
+}

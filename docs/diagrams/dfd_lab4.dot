@@ -1,19 +1,46 @@
-digraph DFD_lab4 {
-graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.45, ranksep=1.0, pad=0.4, dpi=200];
-  node [fontname="DejaVu Sans", fontsize=10]; edge [fontname="DejaVu Sans", fontsize=9];
-  analyst [label="Аналитик", shape=box, style=filled, fillcolor="#E8E8E8", penwidth=1.5];
-  node [shape=circle, style=filled, fillcolor="#DDEBF7", width=1.45, fixedsize=true];
-  p1 [label="1\nВыдать\nтокен"]; p2 [label="2\nПроверить\nтокен и\nпараметры"];
-  analyst -> p1 [label="логин, пароль"]; d1 -> p1 [label="соль, хеш, права"]; p1 -> analyst [label="JWT"];
-  p2 -> analyst [label="ошибка 401/403/422", style=dashed];
-  p3 [label="3\nИзменить\nданные\n(C/U/D)"]; p4 [label="4\nЗахватить\nизменения\n(Debezium)"]; p5 [label="5\nДоставить в\nElasticsearch"]; p6 [label="6\nДоставить\nв Redis"]; p7 [label="7\nПроверить\nдоставку"];
-  d1 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D1 | Учётные записи (users.json)</td></tr></table>>];
-  d7 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D7 | БД university (PostgreSQL CDC)</td></tr></table>>];
-  d8 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D8 | Топики cdc.public.* (Kafka)</td></tr></table>>];
-  d9 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D9 | Индексы cdc.public.* (Elasticsearch)</td></tr></table>>];
-  d10 [shape=none, style="", width=0, fixedsize=false, margin=0, label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D10 | Ключи cdc-student-* (Redis)</td></tr></table>>];
-  analyst -> p2 [label="JWT"]; p2 -> p3 [label="запуск проверки"]; p3 -> d7 [label="INSERT, UPDATE,\nDELETE"];
-  d7 -> p4 [label="журнал WAL\n(публикация pub)"]; p4 -> d8 [label="события изменений\n(Avro)"];
-  d8 -> p5 [label="все топики"]; p5 -> d9 [label="документы"]; d8 -> p6 [label="топик students"]; p6 -> d10 [label="значения"];
-  d9 -> p7 [label="документ"]; d10 -> p7 [label="значение"]; p3 -> p7 [label="ожидаемое\nсостояние"]; p7 -> analyst [label="трасса проверки"];
+// Йордан–Коуд. E1 повторён для читаемости, это один и тот же аналитик.
+digraph DFD4 {
+  graph [rankdir=TB, nodesep=0.28, ranksep=0.29, pad=0.15, dpi=220]
+  node [fontname="DejaVu Sans", fontsize=11, color="#28516D", fontcolor="#163048", penwidth=1.25]
+  edge [fontname="DejaVu Sans", fontsize=10, color="#46627B", fontcolor="#284259", arrowsize=0.65]
+  node [shape=box, style=filled, fillcolor="#F1F4F7"]
+  a [label="E1  Аналитик"]
+  out [label="E1  Аналитик"]
+  node [shape=circle, style=filled, fillcolor="#E3F2FB", width=1.14, margin=0.02]
+  p1 [label="1\nВыдать\nтокен"]
+  p2 [label="2\nПроверить\nдоступ"]
+  p3 [label="3\nИзменить\nзапись\nстудента"]
+  p4 [label="4\nПрочитать\nизменения\nиз WAL"]
+  p5 [label="5\nОбновить\nиндексы"]
+  p6 [label="6\nОбновить\nкэш"]
+  p7 [label="7\nСверить\nрезультаты"]
+  p8 [label="8\nПолучить\nсостояние"]
+  node [shape=plain, style="", margin=0, width=0]
+  d1 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D1 | Учётные записи • users.json</td></tr></table>>]
+  d7 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D7 | База university • pg-cdc</td></tr></table>>]
+  d8 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D8 | Топики cdc.public.* • Kafka</td></tr></table>>]
+  d9 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D9 | Индексы • Elasticsearch</td></tr></table>>]
+  d10 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D10 | Ключи студентов • Redis</td></tr></table>>]
+  d11 [label=<<table border="0" cellborder="0" cellpadding="5"><tr><td border="1" sides="tb">D11 | Состояние Kafka Connect</td></tr></table>>]
+  a -> p1 [label="логин и пароль"]
+  d1 -> p1 [label="хеш, соль, права"]
+  p1 -> a [label="JWT или отказ"]
+  a -> p2 [label="JWT, вид запроса"]
+  p2 -> a [label="ошибка"]
+  p2 -> p3 [label="запрос проверки"]
+  p3 -> d7 [label="новая строка, изменения, удаление"]
+  d7 -> p4 [label="изменения WAL"]
+  p4 -> d8 [label="снимок и события Avro"]
+  d8 -> p5 [label="все таблицы"]
+  d8 -> p6 [label="students"]
+  p5 -> d9 [label="документы по PK"]
+  p6 -> d10 [label="карточки по ключу"]
+  d9 -> p7 [label="документ"]
+  d10 -> p7 [label="значение ключа"]
+  p3 -> p7 [label="ожидаемая\nзапись"]
+  p7 -> out [label="итог и время доставки"]
+  p2 -> p8 [label="запрос статуса"]
+  d11 -> p8 [label="состояния задач"]
+  p8 -> out [label="статус коннекторов"]
+  {rank=same; p1; p2}
 }

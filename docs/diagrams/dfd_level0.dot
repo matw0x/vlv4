@@ -1,11 +1,9 @@
-// DFD (Йордан–Коуд), уровень 0 — контекстная диаграмма
-digraph DFD0 {
-  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.8, ranksep=2.0, pad=0.4, dpi=200];
-  node  [fontname="DejaVu Sans", fontsize=11]; edge [fontname="DejaVu Sans", fontsize=10];
-  analyst [label="Аналитик", shape=box, style=filled, fillcolor="#E8E8E8", penwidth=1.5];
-  system  [label="0\nСформировать\nаналитический\nотчёт", shape=circle, style=filled, fillcolor="#DDEBF7", width=2.0, fixedsize=true];
-  source  [label="Учётные системы\nвуза", shape=box, style=filled, fillcolor="#E8E8E8", penwidth=1.5];
-  analyst -> system [label="логин, пароль;\nJWT, параметры отчёта"];
-  system -> analyst [label="JWT;\nотчёт или ошибка 401/403/404/422"];
-  source -> system  [label="группы, студенты, курсы,\nрасписание, посещения, изменения"];
+digraph Context {
+  graph [rankdir=LR, pad=0.15, dpi=220, ranksep=1]
+  node [fontname="DejaVu Sans", fontsize=12, color="#214a6b", style=filled]
+  edge [fontname="DejaVu Sans", fontsize=11, color="#435770", fontcolor="#263b54", arrowsize=0.7]
+  analyst [shape=box, fillcolor="#EDF1F5", label="Аналитик"]
+  system [shape=circle, fillcolor="#E0F0FA", label="0\nСформировать\nотчёт или проверить\nдоставку данных"]
+  analyst -> system [label="логин и пароль\nJWT и параметры запроса"]
+  system -> analyst [label="JWT, отчёт, состояние коннекторов,\nрезультаты проверки или ошибка"]
 }
