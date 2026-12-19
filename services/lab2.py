@@ -4,10 +4,12 @@
 
   Шаг 1. Neo4j      — лекции курсов семестра с требованиями к техническим средствам (свойство tech_requirements узла
                       Lesson) и число их слушателей по расписанию: (студент)-[:MEMBER_OF]->(группа)-[:SCHEDULED]->(лекция);
-                      слушатели считаются по каждому учебному семестру (весь поток групп);
+                      поток определяют лекция, дата и аудитория (время в схеме не хранится);
   Шаг 2. PostgreSQL — полное описание найденных лекций (номер, тема, содержание) из источника истины;
   Шаг 3. MongoDB    — полная информация о курсах (документ курса с кафедрой, институтом, университетом).
 """
+from collections import defaultdict
+
 from fastapi import FastAPI, Query
 from neo4j import GraphDatabase
 from pymongo import MongoClient
@@ -21,16 +23,17 @@ app = FastAPI(title="ЛР № 2")
 
 LISTENERS_CYPHER = """
 MATCH (c:Course {study_year: $study_year, semester: $semester})<-[:PART_OF]-(l:Lesson {kind: $lecture})
-WHERE NOT toLower(l.tech_requirements) CONTAINS $no_equipment   // в описании есть требования к техническим средствам
-  AND toLower(l.tech_requirements) CONTAINS $equipment          // и нужное оборудование (пустая строка — любое)
-MATCH (l)<-[s:SCHEDULED]-(g:Group)<-[:MEMBER_OF]-(st:Student)  // кто слушал лекцию по расписанию
-RETURN c.code AS course_code, l.id AS lesson_id, l.tech_requirements AS tech_requirements, s.term AS term,
-       collect(DISTINCT g.code) AS groups, count(DISTINCT st) AS listeners
-ORDER BY course_code, lesson_id, term
+WITH c, l, toLower(trim(l.tech_requirements)) AS requirements
+WHERE requirements <> '' AND NOT requirements CONTAINS $no_equipment AND requirements CONTAINS $equipment
+MATCH (l)<-[s:SCHEDULED]-(g:Group)
+WITH DISTINCT c, l, s.term AS term, toString(s.date) AS day, s.room AS room, g
+RETURN c.code AS course_code, l.id AS lesson_id, l.tech_requirements AS tech_requirements,
+       term, day, room, collect(g.code) AS groups, sum(COUNT { (g)<-[:MEMBER_OF]-() }) AS listeners
+ORDER BY course_code, lesson_id, day, room
 """
 
 LECTURES_SQL = """
-SELECT id AS lesson_id, number, topic, content
+SELECT id AS lesson_id, lesson_type, number, topic, content
 FROM lessons
 WHERE id = ANY(%(lesson_ids)s)
 ORDER BY course_id, number
@@ -46,7 +49,7 @@ def report(study_year: int = Query(ge=1, le=6, description="Год обучен�
               "equipment": equipment, "courses": [], "trace": Trace()}
     trace = answer["trace"]
 
-    # Шаг 1. Neo4j: лекции с требованиями к ТСО и число слушателей в каждом учебном семестре
+    # Шаг 1. Neo4j: лекции с требованиями к ТСО и число слушателей на каждом занятии
     trace.start()
     params = {"study_year": study_year, "semester": course_semester, "lecture": LECTURE,
               "no_equipment": NO_EQUIPMENT, "equipment": equipment.strip().lower()}
@@ -69,19 +72,22 @@ def report(study_year: int = Query(ge=1, le=6, description="Год обучен�
     courses = {doc["_id"]: doc for doc in mongo.courses.find(query, {"lessons": 0})}
     trace.add("MongoDB", {"collection": "courses", "filter": query, "projection": {"lessons": 0}}, list(courses.values()))
 
-    # Сборка отчёта: курс -> лекции -> слушатели по семестрам; объём аудитории = максимум слушателей
+    # В одной группе студент состоит ровно один раз (students.group_id). Считаем размер групп
+    # по входящим связям, не разворачивая каждого студента на каждую лекцию.
+    by_lesson = defaultdict(list)
+    for stream in streams:
+        by_lesson[stream["lesson_id"]].append(stream)
+    by_course = defaultdict(list)
+    for lec in lectures:
+        sessions = by_lesson[lec["lesson_id"]]
+        first = sessions[0]
+        by_course[first["course_code"]].append(lec | {
+            "tech_requirements": first["tech_requirements"],
+            "streams": [{"term": s["term"], "term_name": term_name(s["term"]), "date": s["day"], "room": s["room"],
+                         "groups": sorted(s["groups"]), "listeners": s["listeners"]} for s in sessions],
+            "room_capacity": max(s["listeners"] for s in sessions),
+        })
     for code in codes:
-        course_lectures = []
-        for lec in lectures:
-            lec_streams = [s for s in streams if s["lesson_id"] == lec["lesson_id"] and s["course_code"] == code]
-            if not lec_streams:
-                continue
-            course_lectures.append(lec | {
-                "tech_requirements": lec_streams[0]["tech_requirements"],
-                "streams": [{"term": s["term"], "term_name": term_name(s["term"]), "groups": s["groups"],
-                             "listeners": s["listeners"]} for s in lec_streams],
-                "room_capacity": max(s["listeners"] for s in lec_streams),
-            })
-        answer["courses"].append({"course": courses[code], "lectures": course_lectures,
-                                  "room_capacity": max(lec["room_capacity"] for lec in course_lectures)})
+        answer["courses"].append({"course": courses[code], "lectures": by_course[code],
+                                  "room_capacity": max(lec["room_capacity"] for lec in by_course[code])})
     return answer

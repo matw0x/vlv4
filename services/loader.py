@@ -187,6 +187,7 @@ def to_neo4j(conn):
                            ("Student", "record_book"), ("Course", "code"), ("Lesson", "id")]:
             run(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{label}) REQUIRE n.{key} IS UNIQUE")   # уникальность + индекс
 
+        run("CREATE INDEX course_period IF NOT EXISTS FOR (c:Course) ON (c.study_year, c.semester)")
         run("""UNWIND $rows AS r
                MERGE (u:University {short_name: r.uni_short}) SET u.name = r.university, u.city = r.city
                MERGE (i:Institute {name: r.institute})-[:PART_OF]->(u)

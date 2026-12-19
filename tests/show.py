@@ -78,7 +78,7 @@ elif mode == "lab2":
         print(f"  {course['description']}")
         print(f"  НЕОБХОДИМЫЙ ОБЪЁМ АУДИТОРИИ: {c['room_capacity']} мест")
         for lec in c["lectures"]:
-            streams = "; ".join(f"{s['term']}: {'+'.join(s['groups'])} = {s['listeners']} чел." for s in lec["streams"])
+            streams = "; ".join(f"{s['date']} {s['room']}: {'+'.join(s['groups'])} = {s['listeners']} чел." for s in lec["streams"])
             print(f"    Лекция {lec['number']} «{lec['topic']}» — {lec['room_capacity']} мест ({streams})")
             print(f"        ТСО: {lec['tech_requirements']}")
 
