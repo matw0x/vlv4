@@ -20,3 +20,12 @@ call() { local path=$1; shift; curl -sk -w '\nHTTP-код: %{http_code}\n' -G "$
 for i in $(seq 60); do curl -sk -o /dev/null "$GW/docs" && break; sleep 2; done
 TOKEN=$(token student 'Lab-Student!')
 AUTH="Authorization: Bearer $TOKEN"
+
+# Для отрицательных проверок сравниваем код с ожидаемым и завершаем сценарий при расхождении.
+expect_http() {
+  local expected=$1 response
+  shift
+  response=$(call "$@") || return 1
+  printf '%s\n' "$response"
+  [[ "$response" == *"HTTP-код: $expected" ]]
+}

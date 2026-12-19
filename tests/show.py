@@ -11,7 +11,7 @@ if mode == "token":                                   # на входе сам �
 data = json.loads(raw)
 if "detail" in data:                                  # ошибка API
     print(data)
-    sys.exit()
+    sys.exit(1)
 
 
 def short(value, n=110):
