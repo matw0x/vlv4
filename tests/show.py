@@ -96,16 +96,25 @@ elif mode == "lab3":
         hours = "; ".join(f"{c['course_code']} {c['attended_hours']}/{c['planned_hours']}" for c in s["courses"])
         print(f"  {st['record_book']} {st['full_name']:<34} прослушано {s['attended_hours']:>3} из {s['planned_hours']:>3} ч ({hours})")
 
-elif mode == "lab4-status":
+elif mode in ("lab4-status", "lab5-status"):
     for name, s in data.items():
         print(f"{name:<20} {s['type']:<7} коннектор: {s['connector']:<8} задачи: {s['tasks']}")
 
-elif mode == "lab4":
+    names = {"postgres-source", "elasticsearch-sink", "redis-sink"} if mode == "lab4-status" else {
+        "postgres-source", "neo4j-sink", "mongo-students-sink", "mongo-groups-sink"}
+    assert names <= data.keys()
+    for name in names:
+        assert data[name]["connector"] == "RUNNING" and set(data[name]["tasks"]) == {"RUNNING"}, name
+
+elif mode in ("lab4", "lab5"):
     print(f"Тестовый студент: {data['student']}; все изменения доставлены: {'да' if data['all_delivered'] else 'НЕТ'}")
     for t in data["trace"]:
         r = t["result"]
         print(f"\n--- Шаг {t['step']}. {t['store']}: {t['request']['sql']}")
         print(f"    PostgreSQL: {short(t['request']['postgresql_row'], 200)}")
-        print(f"    Доставка в оба хранилища: {r['seconds']} с")
-        print(f"    Elasticsearch: доставлено={r['elasticsearch']['delivered']}, e-mail в индексе: {r['elasticsearch']['email']}")
-        print(f"    Redis: доставлено={r['redis']['delivered']}, значение: {short(r['redis']['value'], 200)}")
+        print(f"    Параметры: {t['request']['params']}")
+        print(f"    Время ожидания: {r['seconds']} с")
+        for store, value in r.items():
+            if store != "seconds":
+                print(f"    {store}: {short(value, 360)}")
+    assert data["all_delivered"] and [t["store"] for t in data["trace"]] == ["Create", "Update", "Delete"]

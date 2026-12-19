@@ -18,7 +18,7 @@ MONGO_URL = os.environ.get("MONGO_URL", "mongodb://admin:admin123@localhost:2701
 MONGO_DB = "university"
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 
-# ЛР № 4: отдельный PostgreSQL с CDC и Kafka Connect
+# ЛР № 4–5: отдельный PostgreSQL с CDC и Kafka Connect
 PG_CDC_ADMIN_DSN = os.environ.get("PG_CDC_ADMIN_DSN", "postgresql://admin:admin123@localhost:5433/postgres")
 PG_CDC_DSN = os.environ.get("PG_CDC_DSN", "postgresql://admin:admin123@localhost:5433/university")
 KAFKA_CONNECT_URL = os.environ.get("KAFKA_CONNECT_URL", "http://localhost:8083")
@@ -26,11 +26,11 @@ CONNECTORS_DIR = os.environ.get("CONNECTORS_DIR", os.path.join(os.path.dirname(o
 CDC_PREVIOUS_TERM = (2025, 2)              # «схема предыдущего семестра»: данные весеннего семестра 2025/2026
 CDC_ES_INDEX = "cdc.public.students"       # индекс, который создаёт Elasticsearch Sink (= имя топика Debezium)
 CDC_REDIS_PREFIX = "cdc-student-"          # ключи Redis, которые пишет Redis Sink Connector
-CDC_TEST_STUDENT = "9999001"               # зачётка тестового студента для проверки create/update/delete
+CDC_MONGO_DB = "university_cdc"
 CDC_WAIT_SECONDS = 60
 
 # ---------- Адреса сервисов ЛР (для API Gateway) ----------
-LAB_URLS = {n: os.environ.get(f"LAB{n}_URL", f"http://lab{n}:8000") for n in (1, 2, 3, 4)}
+LAB_URLS = {n: os.environ.get(f"LAB{n}_URL", f"http://lab{n}:8000") for n in range(1, 6)}
 
 # ---------- JWT ----------
 JWT_SECRET = os.environ.get("JWT_SECRET", "")

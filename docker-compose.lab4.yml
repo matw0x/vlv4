@@ -1,5 +1,5 @@
-# ЛР № 4. CDC: PostgreSQL (wal2json, логическая репликация) -> Debezium -> Kafka -> Elasticsearch Sink, Redis Sink.
-# Elasticsearch и Redis — из стенда ПР № 1 (docker-compose.yml). Kafka UI заменяет Control Center.
+# ЛР № 4–5. CDC: PostgreSQL (wal2json, логическая репликация) -> Debezium -> Kafka -> Elasticsearch, Redis, Neo4j, MongoDB.
+# Хранилища-приёмники — из стенда ПР № 1 (docker-compose.yml). Kafka UI заменяет Control Center.
 
 services:
   pg-cdc:                       # отдельная СУБД PostgreSQL с включённым CDC
@@ -105,6 +105,8 @@ services:
       KAFKA_CONNECT_URL: http://kafka-connect:8083
       ES_URL: http://elasticsearch:9200
       REDIS_URL: redis://redis:6379/0
+      NEO4J_URL: bolt://neo4j:7687
+      MONGO_URL: mongodb://admin:admin123@mongo:27017
       CONNECTORS_DIR: /connectors
     volumes: ["./schema.sql:/schema.sql:ro", "./lab4/connectors:/connectors:ro"]
     depends_on:
@@ -112,12 +114,23 @@ services:
       kafka-connect: { condition: service_healthy }
       elasticsearch: { condition: service_healthy }
       redis: { condition: service_healthy }
+      neo4j: { condition: service_healthy }
+      mongo: { condition: service_healthy }
 
   lab4:
     build: ./services
     image: storage-lab-services
     container_name: lab4
     command: ["uvicorn", "lab4:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: *lab4-env
+    expose: ["8000"]
+    depends_on: { lab4-setup: { condition: service_completed_successfully } }
+
+  lab5:
+    build: ./services
+    image: storage-lab-services
+    container_name: lab5
+    command: ["uvicorn", "lab5:app", "--host", "0.0.0.0", "--port", "8000"]
     environment: *lab4-env
     expose: ["8000"]
     depends_on: { lab4-setup: { condition: service_completed_successfully } }

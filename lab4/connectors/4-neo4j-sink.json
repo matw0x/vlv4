@@ -1,0 +1,25 @@
+{
+  "name": "neo4j-sink",
+  "config": {
+    "connector.class": "org.neo4j.connectors.kafka.sink.Neo4jConnector",
+    "topics": "cdc.public.departments,cdc.public.study_groups,cdc.public.students,cdc.public.courses,cdc.public.lessons,cdc.public.schedule",
+    "neo4j.uri": "bolt://neo4j:7687",
+    "neo4j.authentication.type": "BASIC",
+    "neo4j.authentication.basic.username": "neo4j",
+    "neo4j.authentication.basic.password": "password123",
+    "neo4j.cypher.bind-value-as-event": "false",
+    "neo4j.cypher.bind-key-as": "__key",
+    "neo4j.cypher.bind-value-as": "__value",
+    "transforms": "dropTombstone",
+    "transforms.dropTombstone.type": "org.apache.kafka.connect.transforms.Filter",
+    "transforms.dropTombstone.predicate": "tombstone",
+    "predicates": "tombstone",
+    "predicates.tombstone.type": "org.apache.kafka.connect.transforms.predicates.RecordIsTombstone",
+    "neo4j.cypher.topic.cdc.public.departments": "MERGE (n:CdcDepartment {id: __key.id}) WITH n, __value.after AS row FOREACH (_ IN CASE WHEN row IS NULL THEN [1] ELSE [] END | DETACH DELETE n) FOREACH (_ IN CASE WHEN row IS NULL THEN [] ELSE [1] END | SET n = row)",
+    "neo4j.cypher.topic.cdc.public.study_groups": "MERGE (n:CdcGroup {id: __key.id}) WITH n, __value.after AS row OPTIONAL MATCH (n)-[old:BELONGS_TO]->(p) WHERE p.id <> row.department_id DELETE old FOREACH (_ IN CASE WHEN row IS NULL THEN [1] ELSE [] END | DETACH DELETE n) FOREACH (_ IN CASE WHEN row IS NULL THEN [] ELSE [1] END | SET n = row MERGE (dest:CdcDepartment {id: row.department_id}) MERGE (n)-[:BELONGS_TO]->(dest))",
+    "neo4j.cypher.topic.cdc.public.students": "MERGE (n:CdcStudent {record_book: __key.record_book}) WITH n, __value.after AS row OPTIONAL MATCH (n)-[old:MEMBER_OF]->(p) WHERE p.id <> row.group_id DELETE old FOREACH (_ IN CASE WHEN row IS NULL THEN [1] ELSE [] END | DETACH DELETE n) FOREACH (_ IN CASE WHEN row IS NULL THEN [] ELSE [1] END | SET n = row MERGE (dest:CdcGroup {id: row.group_id}) MERGE (n)-[:MEMBER_OF]->(dest))",
+    "neo4j.cypher.topic.cdc.public.courses": "MERGE (n:CdcCourse {id: __key.id}) WITH n, __value.after AS row OPTIONAL MATCH (n)-[old:BELONGS_TO]->(p) WHERE p.id <> row.department_id DELETE old FOREACH (_ IN CASE WHEN row IS NULL THEN [1] ELSE [] END | DETACH DELETE n) FOREACH (_ IN CASE WHEN row IS NULL THEN [] ELSE [1] END | SET n = row SET n.study_year = (row.semester + 1) / 2 MERGE (dest:CdcDepartment {id: row.department_id}) MERGE (n)-[:BELONGS_TO]->(dest))",
+    "neo4j.cypher.topic.cdc.public.lessons": "MERGE (n:CdcLesson {id: __key.id}) WITH n, __value.after AS row OPTIONAL MATCH (n)-[old:PART_OF]->(p) WHERE p.id <> row.course_id DELETE old FOREACH (_ IN CASE WHEN row IS NULL THEN [1] ELSE [] END | DETACH DELETE n) FOREACH (_ IN CASE WHEN row IS NULL THEN [] ELSE [1] END | SET n = row MERGE (dest:CdcCourse {id: row.course_id}) MERGE (n)-[:PART_OF]->(dest))",
+    "neo4j.cypher.topic.cdc.public.schedule": "OPTIONAL MATCH ()-[old:CDC_SCHEDULED {id: __key.id}]->() DELETE old WITH __value.after AS row WHERE row IS NOT NULL MERGE (g:CdcGroup {id: row.group_id}) MERGE (l:CdcLesson {id: row.lesson_id}) CREATE (g)-[s:CDC_SCHEDULED]->(l) SET s = row"
+  }
+}

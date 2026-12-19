@@ -5,10 +5,9 @@
     "connection.url": "http://elasticsearch:9200",
     "topics.regex": "cdc\\.public\\..*",
     "key.ignore": "false",
-    "topic.key.ignore": "cdc.public.attendance,cdc.public.department_specialties",
     "schema.ignore": "true",
     "behavior.on.null.values": "delete",
-    "transforms": "unwrap,idKey,recordBookKey",
+    "transforms": "unwrap,idKey,recordBookKey,compositeKey",
     "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
     "transforms.unwrap.delete.tombstone.handling.mode": "tombstone",
     "transforms.idKey.type": "org.apache.kafka.connect.transforms.ExtractField$Key",
@@ -17,10 +16,14 @@
     "transforms.recordBookKey.type": "org.apache.kafka.connect.transforms.ExtractField$Key",
     "transforms.recordBookKey.field": "record_book",
     "transforms.recordBookKey.predicate": "isStudents",
-    "predicates": "keyIsId,isStudents",
+    "predicates": "keyIsId,isStudents,isComposite",
     "predicates.keyIsId.type": "org.apache.kafka.connect.transforms.predicates.TopicNameMatches",
     "predicates.keyIsId.pattern": "cdc\\.public\\.(universities|institutes|departments|specialties|study_groups|courses|lessons|schedule)",
     "predicates.isStudents.type": "org.apache.kafka.connect.transforms.predicates.TopicNameMatches",
-    "predicates.isStudents.pattern": "cdc\\.public\\.students"
+    "predicates.isStudents.pattern": "cdc\\.public\\.students",
+    "transforms.compositeKey.type": "lab.CompositeKey",
+    "transforms.compositeKey.predicate": "isComposite",
+    "predicates.isComposite.type": "org.apache.kafka.connect.transforms.predicates.TopicNameMatches",
+    "predicates.isComposite.pattern": "cdc\\.public\\.(attendance|department_specialties)"
   }
 }

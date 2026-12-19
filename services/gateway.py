@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
-from common import JWT_SECRET, JWT_TTL_MIN, LAB_URLS, PBKDF2_ITERATIONS
+from common import CDC_WAIT_SECONDS, JWT_SECRET, JWT_TTL_MIN, LAB_URLS, PBKDF2_ITERATIONS
 
 with open("users.json", encoding="utf-8") as f:
     USERS = json.load(f)                   # логин -> соль, хеш пароля, права (scopes)
@@ -67,7 +67,9 @@ def require_scope(scope: str):
 async def forward(lab: int, path: str, params: dict | None = None, method: str = "GET"):
     """Передать запрос сервису ЛР и вернуть его ответ как есть."""
     try:
-        response = await http.request(method, f"{LAB_URLS[lab]}{path}", params=params)
+        # На подтверждение каждой из трёх операций CDC отводится отдельный интервал.
+        timeout = 3 * CDC_WAIT_SECONDS + 15 if path == "/check" else http.timeout
+        response = await http.request(method, f"{LAB_URLS[lab]}{path}", params=params, timeout=timeout)
         return JSONResponse(response.json(), status_code=response.status_code)
     except (httpx.HTTPError, ValueError):   # сервис недоступен или ответил не JSON
         raise HTTPException(502, f"Сервис ЛР № {lab} недоступен")
@@ -107,3 +109,14 @@ async def lab4_status():
           summary="ЛР № 4: создать, изменить и удалить студента в PostgreSQL и проследить доставку в Elasticsearch и Redis")
 async def lab4_check():
     return await forward(4, "/check", method="POST")
+
+
+@app.get("/api/v1/lab5/status", dependencies=[require_scope("lab5")], summary="ЛР № 5. Состояние коннекторов CDC")
+async def lab5_status():
+    return await forward(5, "/status")
+
+
+@app.post("/api/v1/lab5/check", dependencies=[require_scope("lab5")],
+          summary="ЛР № 5. Проверить создание, перевод и удаление студента в Neo4j и MongoDB")
+async def lab5_check():
+    return await forward(5, "/check", method="POST")

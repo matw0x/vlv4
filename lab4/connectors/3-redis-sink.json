@@ -1,13 +1,13 @@
 {
   "name": "redis-sink",
   "config": {
-    "connector.class": "io.lenses.streamreactor.connect.redis.sink.RedisSinkConnector",
+    "connector.class": "lab.StudentRedisSink",
     "topics": "cdc.public.students",
     "connect.redis.host": "redis",
     "connect.redis.port": "6379",
     "connect.redis.kcql": "INSERT INTO cdc-student- SELECT * FROM `cdc.public.students` PK record_book",
     "transforms": "unwrap",
     "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
-    "transforms.unwrap.delete.tombstone.handling.mode": "rewrite"
+    "transforms.unwrap.delete.tombstone.handling.mode": "tombstone"
   }
 }

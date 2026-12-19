@@ -1,4 +1,4 @@
-# Один образ для всех Python-сервисов: загрузчик, ЛР № 1–4, API Gateway (отличаются командой запуска)
+# Один образ для всех Python-сервисов: загрузчик, ЛР № 1–5, API Gateway (отличаются командой запуска)
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
