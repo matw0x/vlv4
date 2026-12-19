@@ -23,11 +23,24 @@ title "Тест 3. ОСНОВНОЙ СЦЕНАРИЙ: группа ИБ-23, се
 curl -fskS -G "$GW$R" -H "$AUTH" --data-urlencode "group=ИБ-23" "${PERIOD[@]}" > tests/logs/lab3_main.json
 $SHOW lab3 < tests/logs/lab3_main.json
 
-title "Тест 4. Спецдисциплина чужой кафедры не учитывается: курсы с признаком спецдисциплины в расписании ИБ-23 (Neo4j)"
+title "Тест 4. Один курс ПИ-ВЕБ в расписании двух групп с разными кафедрами"
 docker compose exec -T neo4j cypher-shell -u neo4j -p password123 "
-MATCH (g:Group {code: 'ИБ-23'})-[:SCHEDULED]->(:Lesson)-[:PART_OF]->(c:Course {special: true})-[:BELONGS_TO]->(d:Department)
-MATCH (g)-[:BELONGS_TO]->(gd:Department)
-RETURN DISTINCT c.code AS course, d.code AS course_department, gd.code AS group_department, d = gd AS counted;"
+MATCH (gd:Department)<-[:BELONGS_TO]-(g:Group)-[s:SCHEDULED]->(:Lesson {kind: 'лекция'})
+      -[:PART_OF]->(c:Course {code: 'ПИ-ВЕБ'})-[:BELONGS_TO]->(d:Department)
+WHERE g.code IN ['ИБ-23', 'ПИ-23'] AND s.term = '2025-2'
+RETURN DISTINCT g.code AS group_code, c.code AS course, gd.code AS group_department, d.code AS course_department,
+       gd = d AS counted ORDER BY group_code;"
+curl -fskS -G "$GW$R" -H "$AUTH" --data-urlencode "group=ПИ-23" "${PERIOD[@]}" > tests/logs/lab3_pi.json
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+for case, group, expected in [("main", "ИБ-23", False), ("pi", "ПИ-23", True)]:
+    report = json.loads(Path(f"tests/logs/lab3_{case}.json").read_text())
+    codes = {c["course_code"] for c in report["courses"]}
+    assert report["group"]["_id"] == group and ("ПИ-ВЕБ" in codes) == expected
+    print(group, "→", ", ".join(sorted(codes)))
+PY
 
 title "Тест 5. Период из одного семестра 2026-1: только курсы этого семестра"
 curl -fskS -G "$GW$R" -H "$AUTH" --data-urlencode "group=ИБ-23" -d from_term=2026-1 -d to_term=2026-1 | tee tests/logs/lab3_autumn.json | $SHOW lab3 | sed -n '/>>> Отчёт/,$p' | sed -n '1,8p'
@@ -37,7 +50,7 @@ curl -fskS -G "$GW$R" -H "$AUTH" --data-urlencode "group=ИВТ-23" "${PERIOD[@]
 
 title "Тест 7. Сверка всего отчёта с PostgreSQL и планы запросов"
 curl -fskS -G "$GW$R" -H "$AUTH" --data-urlencode "group=ИБ-23" -d from_term=2024-1 -d to_term=2024-2 > tests/logs/lab3_empty.json
-for case in main autumn ivt empty; do
+for case in main pi autumn ivt empty; do
   docker compose exec -T lab3 python -c "$(cat tests/check_report.py)" < "tests/logs/lab3_${case}.json"
 done
 

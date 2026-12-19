@@ -1,5 +1,5 @@
 """
-Загрузчик данных для ЛР № 1–3. Структура хранения — из ПР № 3 (schema.sql в корне проекта, не изменяется).
+Загрузчик данных для ЛР № 1–3. Схема учебного процесса — schema.sql в корне проекта.
 
 1. Создаёт БД university по schema.sql и наполняет её тестовыми данными: PostgreSQL — источник истины.
 2. Строит из PostgreSQL представления в остальных хранилищах:
@@ -92,10 +92,10 @@ def fill_postgres(conn, terms=TERMS):
 
     # курсы и программа занятий
     courses = {}  # код курса -> {id, кафедра, семестр, занятия: [(id, вид, номер)]}
-    for d, code, name, semester, special, lectures, practices in C.COURSES:
-        course_id = insert("INSERT INTO courses (department_id, code, name, description, semester, is_special_discipline) "
-                           "VALUES (%s, %s, %s, %s, %s, %s)",
-                           dep[d], code, name, f"Дисциплина «{name}» изучает темы: {', '.join(lectures)}.", semester, special)
+    for d, code, name, semester, lectures, practices in C.COURSES:
+        course_id = insert("INSERT INTO courses (department_id, code, name, description, semester) "
+                           "VALUES (%s, %s, %s, %s, %s)",
+                           dep[d], code, name, f"Дисциплина «{name}» изучает темы: {', '.join(lectures)}.", semester)
         lessons = []
         for number, topic in enumerate(lectures, start=1):
             a, b = rnd.sample([t for t in lectures if t != topic], 2)
@@ -159,14 +159,13 @@ def to_elasticsearch(conn):
         "course_name": {"type": "text", "analyzer": "russian"},
         "department_code": {"type": "keyword"},
         "semester": {"type": "integer"},
-        "is_special_discipline": {"type": "boolean"},
         "topic": {"type": "text", "analyzer": "russian"},     # text + russian — поиск с учётом словоформ
         "content": {"type": "text", "analyzer": "russian"},
         "tech_requirements": {"type": "text", "analyzer": "russian"},
     }})
     rows = conn.execute("""
         SELECT l.id AS lesson_id, l.lesson_type, c.code AS course_code, c.name AS course_name, d.code AS department_code,
-               c.semester, c.is_special_discipline, l.topic, l.content, l.tech_requirements
+               c.semester, l.topic, l.content, l.tech_requirements
         FROM lessons l JOIN courses c ON c.id = l.course_id JOIN departments d ON d.id = c.department_id
     """).fetchall()
     helpers.bulk(es, ({"_index": ES_INDEX, "_id": r["lesson_id"], "_source": r} for r in rows), refresh="wait_for")
@@ -206,9 +205,9 @@ def to_neo4j(conn):
             rows(STUDENT_SQL))
         run("""UNWIND $rows AS r
                MATCH (d:Department {code: r.department})
-               CREATE (:Course {code: r.code, name: r.name, semester: r.semester, study_year: r.study_year,
-                                special: r.is_special_discipline})-[:BELONGS_TO]->(d)""",
-            rows("""SELECT c.code, c.name, c.semester, c.study_year, c.is_special_discipline, d.code AS department
+               CREATE (:Course {code: r.code, name: r.name, semester: r.semester, study_year: r.study_year})
+                   -[:BELONGS_TO]->(d)""",
+            rows("""SELECT c.code, c.name, c.semester, c.study_year, d.code AS department
                     FROM courses c JOIN departments d ON d.id = c.department_id"""))
         run("""UNWIND $rows AS r
                MATCH (c:Course {code: r.course})
@@ -250,7 +249,7 @@ def to_mongo(conn):
 
     courses = {}
     for r in conn.execute("""
-            SELECT c.code, c.name, c.description, c.semester, c.study_year, c.is_special_discipline,
+            SELECT c.code, c.name, c.description, c.semester, c.study_year,
                    d.code AS department_code, d.name AS department_name, i.name AS institute, u.name AS university,
                    l.lesson_type, l.number, l.topic, l.tech_requirements
             FROM courses c
@@ -261,7 +260,7 @@ def to_mongo(conn):
             ORDER BY c.code, l.lesson_type, l.number""").fetchall():
         course = courses.setdefault(r["code"], {
             "_id": r["code"], "name": r["name"], "description": r["description"], "semester": r["semester"],
-            "study_year": r["study_year"], "is_special_discipline": r["is_special_discipline"],
+            "study_year": r["study_year"],
             "department": {"code": r["department_code"], "name": r["department_name"]},
             "institute": r["institute"], "university": r["university"], "lessons": [],
         })

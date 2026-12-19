@@ -74,7 +74,7 @@ elif mode == "lab2":
     for c in data["courses"]:
         course = c["course"]
         print(f"\nКурс {course['_id']} «{course['name']}» — {course['department']['name']}, {course['institute']}, "
-              f"{course['university']}; спецдисциплина: {'да' if course['is_special_discipline'] else 'нет'}")
+              f"{course['university']}")
         print(f"  {course['description']}")
         print(f"  НЕОБХОДИМЫЙ ОБЪЁМ АУДИТОРИИ: {c['room_capacity']} мест")
         for lec in c["lectures"]:

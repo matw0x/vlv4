@@ -116,7 +116,6 @@ CREATE TABLE courses (
     description text,
     semester smallint NOT NULL,
     study_year smallint GENERATED ALWAYS AS ((semester + 1) / 2) STORED,
-    is_special_discipline boolean NOT NULL DEFAULT false,
     FOREIGN KEY (department_id) REFERENCES departments (id),
     CHECK (semester BETWEEN 1 AND 12)
 );
@@ -128,7 +127,6 @@ COMMENT ON COLUMN courses.name IS 'Наименование';
 COMMENT ON COLUMN courses.description IS 'Описание курса';
 COMMENT ON COLUMN courses.semester IS 'Семестр обучения (1-12)';
 COMMENT ON COLUMN courses.study_year IS 'Год (курс) обучения, вычисляется';
-COMMENT ON COLUMN courses.is_special_discipline IS 'Признак специальной дисциплины кафедры';
 
 -- Занятие программы: Лекции и практические занятия курса (вид занятия - атрибут lesson_type).
 CREATE TABLE lessons (

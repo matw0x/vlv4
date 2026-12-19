@@ -70,7 +70,7 @@ def hours(conn):
         JOIN lessons l ON l.id = s.lesson_id JOIN courses c ON c.id = l.course_id
         LEFT JOIN attendance a ON a.schedule_id = s.id AND a.record_book = st.record_book AND a.term = ANY(%s)
         WHERE g.code = %s AND l.lesson_type = 'лекция' AND c.department_id = g.department_id
-          AND c.is_special_discipline AND s.session_date >= %s AND s.session_date < %s
+          AND s.session_date >= %s AND s.session_date < %s
         GROUP BY st.record_book, c.id
     """, (data["period"]["terms"], code, start, end)).fetchall()
     assert {(rb, c): (p, s, a) for rb, c, p, s, a in rows} == actual, "Расхождение в часах"

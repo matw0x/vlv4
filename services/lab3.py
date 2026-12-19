@@ -1,7 +1,7 @@
 """
 ЛР № 3. Отчёт по группе за период: для каждого студента и каждого курса — запланированные и прослушанные часы
 лекций (1 лекция = 2 академических часа). Учитываются только лекции специальных дисциплин кафедры группы:
-у курса есть признак спецдисциплины И курс принадлежит той же кафедре, что и группа (проверяется по связям графа).
+курс считается специальным для группы, если обе связи BELONGS_TO ведут к одному узлу Department.
 
   Шаг 1. Neo4j      — студенты группы и лекции спецдисциплин её кафедры, проведённые у группы за период:
                       (группа)-[:BELONGS_TO]->(кафедра)<-[:BELONGS_TO]-(курс)<-[:PART_OF]-(лекция)<-[:SCHEDULED]-(группа);
@@ -29,7 +29,7 @@ GROUP_CYPHER = """
 MATCH (g:Group {code: $group})-[:BELONGS_TO]->(d:Department)
 OPTIONAL MATCH (st:Student)-[:MEMBER_OF]->(g)
 WITH g, d, collect(st.record_book) AS students
-OPTIONAL MATCH (g)-[s:SCHEDULED]->(l:Lesson {kind: $lecture})-[:PART_OF]->(c:Course {special: true})-[:BELONGS_TO]->(d)
+OPTIONAL MATCH (g)-[s:SCHEDULED]->(l:Lesson {kind: $lecture})-[:PART_OF]->(c:Course)-[:BELONGS_TO]->(d)
 WHERE s.term IN $terms
 WITH d, students, c, collect(s{.schedule_id, .term}) AS sessions
 RETURN d.code AS department, students,
@@ -38,7 +38,7 @@ RETURN d.code AS department, students,
 
 COURSES_SQL = """
 SELECT c.code AS course_code, c.name AS course_name, c.description, c.semester, c.study_year,
-       c.is_special_discipline, d.code AS department_code, d.name AS department_name,
+       d.code AS department_code, d.name AS department_name,
        count(*) AS planned_lectures
 FROM courses c
 JOIN departments d ON d.id = c.department_id
